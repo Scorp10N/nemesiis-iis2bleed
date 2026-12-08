@@ -1,0 +1,36 @@
+# secrets and credentials
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.cer
+*.csr
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*secret*
+*credential*
+*token*
+
+# device configs, logs and captures (may hold addresses, hostnames, users)
+*.conf
+*.cfg
+*.config
+*.bak
+*.log
+*.pcap
+*.pcapng
+*.evtx
+
+# local tooling
+.devils-advocate/
+__pycache__/
+*.pyc
+.venv/
+.claude/
+.codegraph/
+.vscode/
+.idea/
+.DS_Store
