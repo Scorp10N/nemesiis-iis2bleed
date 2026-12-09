@@ -25,7 +25,12 @@ Custom FortiGate IPS signatures and a deployment guide for two Microsoft IIS vul
 | CVSS 3.1 | 9.8 | 7.5 (scored for the disclosure) |
 | Component | ASP.NET on .NET Framework (not ASP.NET Core) | `http.sys`, HTTP/2 and HTTP/3 (not HTTP/1.1) |
 
-As of 9 December 2026 we found no public exploit and no confirmed exploitation in the wild for either. This can change quickly.
+**Status as of 9 December 2026:**
+- **NemesIIS is being exploited.** [Huntress](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet) reports activity starting 9 December against about 400 IIS servers in about 200 organizations in its telemetry, and [watchTowr](https://watchtowr.com/intelligence/nemesiis-microsoft-iis-remote-code-execution-cve-2026-142748/) also lists it as exploited. Public proof-of-concept code exists. Microsoft's advisory and the CISA KEV catalog did not yet list it as exploited at the time of the sources we read.
+- **iis2bleed:** the researchers have shown the attack but had not released their exploit; Huntress had not seen it used in the NemesIIS activity. Treat it as likely to follow.
+- **Be careful with public "PoC" repositories.** Many appeared within hours and are unvetted. Do not run them on anything you care about.
+
+This changes quickly. Check the sources in section 9.
 
 ## 2. Patch first
 
@@ -187,7 +192,11 @@ foreach ($n in 'EnableHttp2Tls','EnableHttp2Cleartext','EnableHttp3') {
 **NemesIIS**
 - Encoded quotation marks or line separators in request paths.
 - Unexpected child processes of `w3wp.exe` and new files in web directories.
-- An error response does not mean the attempt failed.
+- An error response does not mean the attempt failed. Huntress saw many HTTP 500s, and a 404 on a crafted path does not prove a server is patched.
+- Process chains reported by [Huntress](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet): `w3wp.exe` starting `vbc.exe` (twice per compile), `w3wp.exe` starting `cmd.exe` with output redirected to `C:\Windows\TEMP\o_<6 characters>.txt`, and `w3wp.exe` starting `whoami.exe` or `hostname.exe` directly.
+- Reported first commands: `whoami`, `hostname`, `ipconfig`, `tasklist`, `netstat -ano`, `net user`.
+- Also check for new `.aspx` files, new local or domain accounts, scheduled tasks and IIS modules.
+- If a server was unpatched and reachable, treat unexplained hits as a possible compromise, not only an attempt.
 
 **iis2bleed**
 - 404s for 8.3 names such as `WEB~1.CON`, followed by 206 responses to the same client.
@@ -199,7 +208,8 @@ foreach ($n in 'EnableHttp2Tls','EnableHttp2Cleartext','EnableHttp3') {
 - **Not validated on FortiOS.** The Python tests accept a match in the raw, decoded or slash-normalised URL; a real FortiGate may be stricter. Minimum FortiOS and IPS engine versions are unknown.
 - **Signature length.** Current Fortinet documentation allows 4,095 characters. Some older releases allowed only 512 or 1,023, and would reject 9107 (and, at 512, 9101).
 - **9107 can false-positive** on code-like text in query strings and on some unusual Hebrew sequences. It also does not cover every VB.NET number or whitespace form.
-- **No exploit to test against.** NemesIIS technical details were unpublished at the time of writing, so a variant could bypass every signature.
+- **Tested against the request shape of a public detection template**, not against a live exploit or a FortiGate. A variant, or an attack that FortiGate parses differently, could bypass the signatures. Huntress notes paths over 259 characters skip a framework check, so padded paths are expected; 9107 does not depend on path length.
+- **Plain HTTP is attacked too.** Apply the IPS sensor to HTTP as well as decrypted HTTPS.
 - **Heavy encoding.** If the hex digits themselves are encoded (`%25%32%32`), detection depends on FortiGate decoding the URL.
 - **9102 is noisy by design.** It is about as broad as the Corelight rule it follows.
 - **9111 may affect legitimate clients.** Some PDF viewers and download tools request multiple ranges.
@@ -210,7 +220,8 @@ Corrections and on-device test results are welcome as issues or pull requests.
 ## 9. Sources
 
 - [Searchlight Cyber: NemesIIS](https://www.slcyber.io/research/nemesiis)
-- [Corelight detections (BSD 3-Clause)](https://github.com/corelight/cve-2026-142748)
+- Corelight detections (BSD 3-Clause), `github.com/corelight/cve-2026-142748`: **no longer reachable on 9 December 2026** (HTTP 404). The signatures derived from it are kept here under its license.
+- [Huntress: exploitation of NemesIIS](https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet)
 - [Microsoft: upgrade guidance and Azure WAF mitigations](https://techcommunity.microsoft.com/blog/azurenetworksecurityblog/addressing-cve-2026-142748-upgrade-guidance-and-azure-waf-mitigations/4580359)
 - [watchTowr: NemesIIS](https://watchtowr.com/intelligence/nemesiis-microsoft-iis-remote-code-execution-cve-2026-142748/)
 - [iis2bleed research (Pietro Foroni, HWG Sababa)](https://iis2bleed.com/)
