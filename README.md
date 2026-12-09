@@ -12,7 +12,7 @@ Custom FortiGate IPS signatures and a deployment guide for two Microsoft IIS vul
 4. [Deploy on FortiGate](#4-deploy-on-fortigate)
 5. [Test](#5-test)
 6. [Server-side mitigations](#6-server-side-mitigations)
-7. [Hunt for compromise](#7-hunt-for-compromise)
+7. [Hunt for compromise](#7-hunt-for-compromise) (includes [CrowdStrike Falcon](docs/crowdstrike.md))
 8. [Limitations](#8-limitations)
 9. [Sources](#9-sources)
 
@@ -134,6 +134,7 @@ Deny **UDP 443** to the IIS servers, in a policy placed above the accept policy.
 ```sh
 python3 build.py                 # regenerate the signature file
 python3 tests/test_signatures.py
+python3 tests/test_crowdstrike.py
 ```
 
 ### On the FortiGate
@@ -197,6 +198,7 @@ foreach ($n in 'EnableHttp2Tls','EnableHttp2Cleartext','EnableHttp3') {
 - Reported first commands: `whoami`, `hostname`, `ipconfig`, `tasklist`, `netstat -ano`, `net user`.
 - Also check for new `.aspx` files, new local or domain accounts, scheduled tasks and IIS modules.
 - If a server was unpatched and reachable, treat unexplained hits as a possible compromise, not only an attempt.
+- **CrowdStrike Falcon:** custom IOA rules, IOC guidance and hunting queries are in [docs/crowdstrike.md](docs/crowdstrike.md). They are untested on a sensor.
 
 **iis2bleed**
 - 404s for 8.3 names such as `WEB~1.CON`, followed by 206 responses to the same client.

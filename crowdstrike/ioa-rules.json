@@ -1,0 +1,72 @@
+{
+  "note": "Patterns for CrowdStrike Falcon custom IOA rules. Matching on a real sensor is unverified; see docs/crowdstrike.md.",
+  "rules": [
+    {
+      "name": "NemesIIS - IIS worker spawns shell or recon tool",
+      "type": "Process Creation",
+      "severity": "High",
+      "start_action": "Detect",
+      "fields": {
+        "Parent Image Filename": ".*\\\\w3wp\\.exe",
+        "Image Filename": ".*\\\\(cmd|powershell|pwsh|wscript|cscript|mshta|certutil|bitsadmin|whoami|hostname|ipconfig|net|net1|tasklist|netstat|nltest|systeminfo|quser|route|curl)\\.exe"
+      },
+      "hits": [
+        {"Parent Image Filename": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "Image Filename": "C:\\Windows\\System32\\cmd.exe"},
+        {"Parent Image Filename": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "Image Filename": "C:\\Windows\\System32\\HOSTNAME.EXE"},
+        {"Parent Image Filename": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "Image Filename": "C:\\Windows\\System32\\whoami.exe"}
+      ],
+      "misses": [
+        {"Parent Image Filename": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "Image Filename": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\vbc.exe"},
+        {"Parent Image Filename": "C:\\Windows\\System32\\cmd.exe", "Image Filename": "C:\\Windows\\System32\\whoami.exe"}
+      ]
+    },
+    {
+      "name": "NemesIIS - IIS worker command redirected to Temp o_ file",
+      "type": "Process Creation",
+      "severity": "Critical",
+      "start_action": "Detect",
+      "fields": {
+        "Parent Image Filename": ".*\\\\w3wp\\.exe",
+        "Image Filename": ".*\\\\cmd\\.exe",
+        "Command Line": ".*>\\s*\"?C:\\\\Windows\\\\TEMP\\\\o_[a-z0-9]{6}\\.txt.*"
+      },
+      "hits": [
+        {"Parent Image Filename": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "Image Filename": "C:\\Windows\\System32\\cmd.exe", "Command Line": "\"C:\\Windows\\System32\\cmd.exe\" /c whoami > C:\\Windows\\TEMP\\o_a1b2c3.txt 2>&1"}
+      ],
+      "misses": [
+        {"Parent Image Filename": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "Image Filename": "C:\\Windows\\System32\\cmd.exe", "Command Line": "cmd /c dir > C:\\inetpub\\logs\\report.txt"}
+      ]
+    },
+    {
+      "name": "NemesIIS - exploit check marker in command line",
+      "type": "Process Creation",
+      "severity": "High",
+      "start_action": "Detect",
+      "fields": {
+        "Command Line": ".*NEMESIIS-RCE:.*"
+      },
+      "hits": [
+        {"Command Line": "cmd /c echo NEMESIIS-RCE:abc123 & whoami"}
+      ],
+      "misses": [
+        {"Command Line": "cmd /c echo hello & whoami"}
+      ]
+    },
+    {
+      "name": "NemesIIS - Temp o_ output file written by cmd",
+      "type": "File Creation",
+      "severity": "High",
+      "start_action": "Detect",
+      "fields": {
+        "Image Filename": ".*\\\\cmd\\.exe",
+        "File Path": ".*\\\\Windows\\\\Temp\\\\o_[a-z0-9]{6}\\.txt"
+      },
+      "hits": [
+        {"Image Filename": "C:\\Windows\\System32\\cmd.exe", "File Path": "C:\\Windows\\Temp\\o_a1b2c3.txt"}
+      ],
+      "misses": [
+        {"Image Filename": "C:\\Windows\\System32\\cmd.exe", "File Path": "C:\\Users\\admin\\out.txt"}
+      ]
+    }
+  ]
+}
